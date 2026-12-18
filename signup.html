@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Find a team · SNPJ Lodge 138 Trivia</title>
+  <meta name="description" content="Sign up for a trivia team at SNPJ Lodge 138 if you do not have one yet.">
+  <meta name="theme-color" content="#1a100c">
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html">
+        <span class="mark" aria-hidden="true">138</span>
+        <span class="brand-text">
+          <span class="brand-kicker">SNPJ Lodge 138</span>
+          <span class="brand-name">Trivia Night</span>
+        </span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="nights.html">Schedule</a>
+        <a href="faq.html">FAQ</a>
+        <a href="leaderboard.html">Leaderboard</a>
+        <a href="https://www.facebook.com/SNPJ138/" target="_blank" rel="noopener noreferrer">Facebook<span class="visually-hidden"> (opens in a new tab)</span></a>
+        <a class="nav-cta" href="signup.html" aria-current="page">Find a team</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <header class="page-hero wrap">
+      <p class="kicker">The bench</p>
+      <h1>Play without a team</h1>
+      <p class="lede">Put your name on the bench and choose how a team reaches you. People who will play with anyone can be texted or emailed directly. Everyone else approves a team first. The host can look at the list and does not have to match people up.</p>
+    </header>
+
+    <section class="wrap section">
+      <h2>Put your name down</h2>
+      <p class="hint">Come back to this same phone or computer to see your card. Another person’s phone will not list you until the lodge collects names on one shared device.</p>
+      <noscript><p>This form needs JavaScript, or you can call the lodge at (724) 745-9860.</p></noscript>
+      <form id="bench-form" class="form" novalidate>
+        <div class="form-grid split">
+          <div class="field">
+            <label for="first-name">First name</label>
+            <input id="first-name" name="firstName" autocomplete="given-name" maxlength="40" required>
+            <p class="field-error" id="first-name-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="last-initial">Last initial</label>
+            <input id="last-initial" name="lastInitial" maxlength="1" autocapitalize="characters" required>
+            <p class="field-error" id="last-initial-error" hidden></p>
+          </div>
+        </div>
+        <div class="field">
+          <label for="contact">Phone or email for teams</label>
+          <p class="hint" id="contact-hint">Teams reach you with a private text or email. The address stays off the card until someone uses Contact.</p>
+          <input id="contact" name="contact" autocomplete="on" data-hint="contact-hint" aria-describedby="contact-hint" required>
+          <p class="field-error" id="contact-error" hidden></p>
+        </div>
+        <div class="form-grid split-even">
+          <div class="field">
+            <label for="availability">When you can play</label>
+            <select id="availability" name="availability">
+              <option>Every first Tuesday</option>
+              <option>Most months</option>
+              <option>Just the next trivia night</option>
+              <option>I'll explain in the note</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="strength">Where you help</label>
+            <select id="strength" name="strength">
+              <option>Mix me in anywhere</option>
+              <option>Sports</option>
+              <option>Music and movies</option>
+              <option>History and places</option>
+              <option>Happy to guess</option>
+            </select>
+          </div>
+        </div>
+        <fieldset class="choices">
+          <legend>How a team should find you</legend>
+          <label class="choice">
+            <input type="radio" name="seat" value="open" checked>
+            <span><strong>I'll play with any team</strong> Strangers are fine. A team can contact you directly.</span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="seat" value="ask">
+            <span><strong>Ask me first</strong> A team sends a request. You approve it, then you can message each other.</span>
+          </label>
+        </fieldset>
+        <div class="field">
+          <label for="note">Note for teams</label>
+          <textarea id="note" name="note" maxlength="140" rows="3" placeholder="Friends you hope to sit with, or topics you want."></textarea>
+          <p class="field-error" id="note-error" hidden></p>
+        </div>
+        <button class="button" type="submit">Put me on the bench</button>
+      </form>
+      <p id="signup-status" class="status" tabindex="-1" hidden></p>
+    </section>
+
+    <section class="wrap section" id="bench-board">
+      <h2>On the bench</h2>
+      <p class="measure">Open players can be contacted right away. Ask-first players approve a team, and then both sides get a text or email button. The host does not sit in the middle.</p>
+      <h3>Ready to play with any team</h3>
+      <p id="open-empty" class="fine">No one on this browser has chosen to sit with any team yet.</p>
+      <ul class="bench" id="open-bench"></ul>
+      <h3>Waiting for a team to ask</h3>
+      <p id="ask-empty" class="fine">No one on this browser is waiting for a request.</p>
+      <ul class="bench" id="ask-bench"></ul>
+
+      <h3>Examples</h3>
+      <p class="fine">These cards show the two choices. They are not real players, so Contact does not text anyone.</p>
+      <ul class="bench">
+        <li class="bench-card" data-player-id="example-riley" data-player-name="Riley S." data-seat="open" data-example="true">
+          <p class="bench-name">Riley S. <span class="flag">Example</span></p>
+          <p>Open to any team · Music and movies</p>
+          <p>I can keep score if the team would rather argue.</p>
+          <button class="button" type="button" data-contact="example-riley" onclick="SNPJ.contact(this)">Contact Riley</button>
+        </li>
+        <li class="bench-card" data-player-id="example-casey" data-player-name="Casey L." data-seat="ask" data-example="true">
+          <p class="bench-name">Casey L. <span class="flag">Example</span></p>
+          <p>Ask first · Mix me in anywhere</p>
+          <p>New around the hall. Ask before you add me.</p>
+          <button class="button" type="button" data-request="example-casey" onclick="SNPJ.ask(this)">Request Casey</button>
+          <div class="request-line" data-requests-for="example-casey"></div>
+        </li>
+        <li class="bench-card" data-player-id="example-morgan" data-player-name="Morgan D." data-seat="open" data-example="true">
+          <p class="bench-name">Morgan D. <span class="flag">Example</span></p>
+          <p>Open to any team · Sports</p>
+          <p>Useful on Pittsburgh teams, guessing on everything else.</p>
+          <button class="button" type="button" data-contact="example-morgan" onclick="SNPJ.contact(this)">Contact Morgan</button>
+        </li>
+      </ul>
+
+      <div id="contact-panel" class="info-card" hidden>
+        <h3 id="contact-heading">Contact</h3>
+        <p id="contact-note"></p>
+        <div class="field">
+          <label for="contact-message">Private message</label>
+          <textarea id="contact-message" rows="3" maxlength="240">Hi, we have a seat for trivia at SNPJ Lodge 138.</textarea>
+        </div>
+        <div class="button-row">
+          <a class="button" id="contact-text" href="#">Text</a>
+          <a class="button" id="contact-email" href="#">Email</a>
+          <button class="button button-secondary" type="button" id="contact-close">Close</button>
+        </div>
+      </div>
+
+      <form id="request-form" class="form" hidden>
+        <h3 id="request-heading">Request a player</h3>
+        <input id="request-player-id" type="hidden">
+        <div class="field">
+          <label for="team-name">Team name</label>
+          <input id="team-name" name="teamName" maxlength="60" required>
+          <p class="field-error" id="team-name-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="team-contact">Phone or email for the team</label>
+          <p class="hint" id="team-contact-hint">Used only after they approve, so you can text or email each other.</p>
+          <input id="team-contact" name="teamContact" autocomplete="on" data-hint="team-contact-hint" aria-describedby="team-contact-hint" required>
+          <p class="field-error" id="team-contact-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="team-note">Note for the player</label>
+          <textarea id="team-note" name="teamNote" maxlength="140" rows="3"></textarea>
+          <p class="field-error" id="team-note-error" hidden></p>
+        </div>
+        <div class="button-row">
+          <button class="button" type="submit">Send the request</button>
+          <button class="button button-secondary" type="button" id="cancel-request">Cancel</button>
+        </div>
+      </form>
+
+      <details class="host-note">
+        <summary>Host tools</summary>
+        <p>This list is for the host’s review. Teams and players contact each other from the cards. Clearing this browser removes sign-ups and requests stored here.</p>
+        <div class="button-row">
+          <button class="button" type="button" id="copy-host">Copy host list</button>
+          <button class="button button-secondary" type="button" id="clear-bench">Clear saved sign-ups</button>
+        </div>
+        <label class="visually-hidden" for="host-export">Host list</label>
+        <textarea id="host-export" hidden></textarea>
+      </details>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <p class="footer-name">SNPJ Lodge 138</p>
+        <p>Slovene National Benefit Society<br>269 Latimer Ave<br>Strabane, PA 15363</p>
+      </div>
+      <div>
+        <p><a href="tel:+17247459860">(724) 745-9860</a></p>
+        <p><a href="https://www.facebook.com/SNPJ138/" target="_blank" rel="noopener noreferrer">Official Facebook page</a></p>
+        <p><a href="http://www.snpj138.com/" target="_blank" rel="noopener noreferrer">Lodge website</a></p>
+        <p><a href="https://maps.google.com/?q=269+Latimer+Ave,+Strabane,+PA+15363" target="_blank" rel="noopener noreferrer">Directions</a></p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="nights.html">Schedule</a>
+        <a href="faq.html">FAQ</a>
+        <a href="signup.html">Find a team</a>
+        <a href="leaderboard.html">Leaderboard</a>
+      </nav>
+    </div>
+    <p class="fine legal wrap">Trivia is the first Tuesday of every month at 6:30 PM, starting January 2027, and is open to non-members. Other lodge events are posted on this page and on SNPJ's official Facebook page.</p>
+  </footer>
+  <script src="js/site.js?v=6"></script>
+</body>
+</html>
