@@ -332,6 +332,11 @@ h1 {
 }
 
 .steps > li { counter-increment: step; }
+.arrival, .faq-item ol {
+  margin: 0.6rem 0 0;
+  padding-left: 1.3rem;
+}
+.arrival li, .faq-item ol li { margin: 0.35rem 0; }
 .steps ul, .info-card ul, .faq-item ul, .section > ul {
   margin: 0.4rem 0 0.8rem;
   padding-left: 1.2rem;
