@@ -33,26 +33,27 @@
     <header class="page-hero wrap">
       <p class="kicker">Standings</p>
       <h1>Leaderboard</h1>
-      <p class="lede">Every team below is an example, marked so a practice board is not mistaken for a Friday win. After a real night, replace the rows with the teams that played.</p>
+      <p class="lede">Trivia is every month unless a change is noted. Teams that come back through the year play a championship game at the end of the year. Every team below is an example, so this practice board is not a real result.</p>
     </header>
     <section class="wrap section" data-standings>
       <div class="switch" role="group" aria-label="Choose a board">
         <button type="button" data-night="all" aria-pressed="true">All</button>
-        <button type="button" data-night="season" aria-pressed="false">Season</button>
-        <button type="button" data-night="kitchen" aria-pressed="false">Kitchen and bar</button>
-        <button type="button" data-night="decades" aria-pressed="false">Decades</button>
-        <button type="button" data-night="rivalry" aria-pressed="false">Rivalry</button>
+        <button type="button" data-night="year" aria-pressed="false">Year</button>
+        <button type="button" data-night="january" aria-pressed="false">January</button>
+        <button type="button" data-night="february" aria-pressed="false">February</button>
+        <button type="button" data-night="march" aria-pressed="false">March</button>
       </div>
 
-      <article class="board" data-board="season">
-        <h2>Season totals <span class="flag">Example</span></h2>
+      <article class="board" data-board="year">
+        <h2>Year totals <span class="flag">Example</span></h2>
+        <p>These points add up each monthly night. They show who is in the running before the championship game at the end of the year.</p>
         <ol class="podium">
           <li><span class="place">1</span><strong>Lane Closers</strong><span class="score">100</span></li>
           <li><span class="place">2</span><strong>Latimer Regulars</strong><span class="score">99</span></li>
           <li><span class="place">3</span><strong>The Side Order</strong><span class="score">79</span></li>
         </ol>
         <table>
-          <caption>Example season. Points are the sum of the three sample nights. A single night is scored out of 40.</caption>
+          <caption>Example year totals. Points are the sum of the three sample nights. A single night is scored out of 40.</caption>
           <thead>
             <tr><th scope="col">Place</th><th scope="col">Team</th><th scope="col">Nights</th><th class="num" scope="col">Points</th></tr>
           </thead>
@@ -68,60 +69,60 @@
         </table>
       </article>
 
-      <article class="board" data-board="kitchen">
-        <h2>Kitchen and bar <span class="flag">Example</span></h2>
+      <article class="board" data-board="january">
+        <h2>January <span class="flag">Example</span></h2>
         <table>
-          <caption>Example theme night, out of 40.</caption>
+          <caption>Example January night, out of 40.</caption>
           <thead>
             <tr><th scope="col">Place</th><th scope="col">Team</th><th class="num" scope="col">Score</th><th scope="col">Note</th></tr>
           </thead>
           <tbody>
             <tr><td class="rank">1</td><td>Lane Closers</td><td class="num">36</td><td>Won the wager</td></tr>
-            <tr><td class="rank">2</td><td>Latimer Regulars</td><td class="num">33</td><td>Clean warm-up</td></tr>
-            <tr><td class="rank">3</td><td>The Side Order</td><td class="num">31</td><td>Strong on recipes</td></tr>
+            <tr><td class="rank">2</td><td>Latimer Regulars</td><td class="num">33</td><td>Close behind</td></tr>
+            <tr><td class="rank">3</td><td>The Side Order</td><td class="num">31</td><td>Strong night</td></tr>
             <tr><td class="rank">4</td><td>No Name Yet</td><td class="num">24</td><td>Filled in from the bench</td></tr>
-            <tr><td class="rank">5</td><td>Gutter Diplomats</td><td class="num">22</td><td>Saved it for rivalry night</td></tr>
+            <tr><td class="rank">5</td><td>Gutter Diplomats</td><td class="num">22</td><td>Back next month</td></tr>
           </tbody>
         </table>
       </article>
 
-      <article class="board" data-board="decades">
-        <h2>Decade hop <span class="flag">Example</span></h2>
+      <article class="board" data-board="february">
+        <h2>February <span class="flag">Example</span></h2>
         <table>
-          <caption>Example theme night, out of 40.</caption>
+          <caption>Example February night, out of 40.</caption>
           <thead>
             <tr><th scope="col">Place</th><th scope="col">Team</th><th class="num" scope="col">Score</th><th scope="col">Note</th></tr>
           </thead>
           <tbody>
-            <tr><td class="rank">1</td><td>Latimer Regulars</td><td class="num">38</td><td>Owned the audio round</td></tr>
+            <tr><td class="rank">1</td><td>Latimer Regulars</td><td class="num">38</td><td>Won the night</td></tr>
             <tr><td class="rank">2</td><td>Lane Closers</td><td class="num">30</td><td>Quiet wager</td></tr>
-            <tr><td class="rank">3</td><td>Vinyl Cousins</td><td class="num">29</td><td>One-night specialists</td></tr>
-            <tr><td class="rank">4</td><td>The Side Order</td><td class="num">27</td><td>Even across the decades</td></tr>
-            <tr><td class="rank">5</td><td>Gutter Diplomats</td><td class="num">21</td><td>Strong in one decade only</td></tr>
+            <tr><td class="rank">3</td><td>Vinyl Cousins</td><td class="num">29</td><td>One-night team</td></tr>
+            <tr><td class="rank">4</td><td>The Side Order</td><td class="num">27</td><td>Even across the rounds</td></tr>
+            <tr><td class="rank">5</td><td>Gutter Diplomats</td><td class="num">21</td><td>Back next month</td></tr>
           </tbody>
         </table>
       </article>
 
-      <article class="board" data-board="rivalry">
-        <h2>Rivalry night <span class="flag">Example</span></h2>
+      <article class="board" data-board="march">
+        <h2>March <span class="flag">Example</span></h2>
         <table>
-          <caption>Example theme night, out of 40.</caption>
+          <caption>Example March night, out of 40.</caption>
           <thead>
             <tr><th scope="col">Place</th><th scope="col">Team</th><th class="num" scope="col">Score</th><th scope="col">Note</th></tr>
           </thead>
           <tbody>
-            <tr><td class="rank">1</td><td>Gutter Diplomats</td><td class="num">35</td><td>Their night</td></tr>
-            <tr><td class="rank">2</td><td>Lane Closers</td><td class="num">34</td><td>Lost the playoff by a whisker</td></tr>
-            <tr><td class="rank">3</td><td>Latimer Regulars</td><td class="num">28</td><td>Solid, no wager heroics</td></tr>
+            <tr><td class="rank">1</td><td>Gutter Diplomats</td><td class="num">35</td><td>Won the night</td></tr>
+            <tr><td class="rank">2</td><td>Lane Closers</td><td class="num">34</td><td>One point behind</td></tr>
+            <tr><td class="rank">3</td><td>Latimer Regulars</td><td class="num">28</td><td>Solid night</td></tr>
             <tr><td class="rank">4</td><td>Fourth and Long</td><td class="num">26</td><td>Visiting team</td></tr>
-            <tr><td class="rank">5</td><td>The Side Order</td><td class="num">21</td><td>Better in the kitchen</td></tr>
+            <tr><td class="rank">5</td><td>The Side Order</td><td class="num">21</td><td>Back next month</td></tr>
           </tbody>
         </table>
       </article>
 
       <details class="host-note">
         <summary>How to enter a real night</summary>
-        <p>Open <code>leaderboard.html</code> in a text editor. Duplicate one of the example tables, replace the team names and scores, and keep the word Example off anything real. Season points are the running sum. Tell me the results in chat if you would rather have them typed in.</p>
+        <p>Open <code>leaderboard.html</code> in a text editor. Duplicate one of the example tables, replace the team names and scores, and keep the word Example off anything real. Year points are the running sum of the monthly nights. Tell me the results in chat if you would rather have them typed in.</p>
       </details>
     </section>
   </main>

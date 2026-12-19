@@ -324,14 +324,19 @@ h1 {
   .footer-grid { grid-template-columns: 1.3fr 1fr 1fr; }
 }
 
-.steps li, .theme, .info-card, .bench-card, .choice, .board, .host-note {
+.steps > li, .theme, .info-card, .bench-card, .choice, .board, .host-note {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 18px;
   padding: 1.15rem 1.2rem 1.2rem;
 }
 
-.steps li { counter-increment: step; }
+.steps > li { counter-increment: step; }
+.steps ul, .info-card ul, .faq-item ul, .section > ul {
+  margin: 0.4rem 0 0.8rem;
+  padding-left: 1.2rem;
+}
+.steps ul li, .info-card ul li, .faq-item ul li, .section > ul li { margin: 0.25rem 0; }
 .steps h3::before {
   content: counter(step, decimal-leading-zero);
   display: block;
