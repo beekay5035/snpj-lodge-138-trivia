@@ -1,13 +1,44 @@
 (function () {
-  const STORAGE_KEY = "snpj138-trivia-bench";
-  const REQUEST_KEY = "snpj138-trivia-requests";
-  const MINE_KEY = "snpj138-trivia-mine";
+  const store = window.SNPJStore;
+  let hostReady = false;
+  let benchCache = { players: [], requests: [] };
 
-  initStandings();
-  initSignup();
-  initHost();
-  initBoard();
-  initHostBoard();
+  store.hostSignedIn().then(function (ok) {
+    hostReady = !!ok;
+    updateSharedCopy();
+    initStandings();
+    initSignup();
+    initHost();
+    initBoard();
+    initHostBoard();
+    watchSharedUpdates();
+  });
+
+  function updateSharedCopy() {
+    if (!store.shared()) return;
+    const hint = document.getElementById("bench-save-hint");
+    if (hint) hint.textContent = "Your card goes on the bench for teams to see. Keep this phone or computer if you need to remove the card later.";
+    const account = document.getElementById("faq-account");
+    if (account) account.textContent = "No. You can read the schedule, the board, and the FAQ without an account. A bench sign-up goes on the public bench. Keep the phone or computer you used if you need to remove that card later.";
+    const scores = document.getElementById("faq-scores");
+    if (scores) scores.textContent = "The hosts update the board after each night, and those scores show on this site. The names on it now are examples until after the first game in January.";
+    const lede = document.querySelector(".page-hero .lede");
+    if (lede && document.getElementById("host-form")) {
+      lede.textContent = "This page is for the people running trivia. Sign in to review the bench and update the leaderboard.";
+    }
+    const gateHeading = document.querySelector("#host-gate h2");
+    if (gateHeading) gateHeading.textContent = "Host sign-in";
+    const reviewHeading = document.querySelector("#host-review h2");
+    if (reviewHeading) reviewHeading.textContent = "Bench";
+    const reviewNote = document.querySelector("#host-review .measure");
+    if (reviewNote) reviewNote.textContent = "This is the public bench. Teams and players still contact each other from the cards. You can look at the list without matching anyone up.";
+    const toolsNote = document.querySelector("#host-tools p");
+    if (toolsNote) toolsNote.textContent = "Copy the host list if you want the names and contacts in one place. Clearing the bench removes the public sign-ups and requests.";
+    const clearButton = document.getElementById("clear-bench");
+    if (clearButton) clearButton.textContent = "Clear the bench";
+    const boardNote = document.querySelector("#host-board .measure");
+    if (boardNote) boardNote.textContent = "Choose a night, enter each team and score, then save. Year totals add those nights together. Saved scores show on the public leaderboard.";
+  }
 
   function initStandings() {
     bindStandings(document.querySelector("[data-standings]"));
@@ -50,8 +81,7 @@
     const requestPlayerId = document.getElementById("request-player-id");
     const requestHeading = document.getElementById("request-heading");
 
-    renderSaved();
-    paintRequestLines();
+    refreshBench();
 
     if (form) form.addEventListener("submit", function (event) {
       event.preventDefault();
@@ -83,21 +113,18 @@
         created: new Date().toISOString()
       };
 
-      const saved = readSaved();
-      saved.unshift(entry);
-      if (!writeSaved(saved)) {
-        setStatus("This browser blocked the save. Call the lodge at (724) 745-9860 and they can write your name down.");
-        return;
-      }
-
-      rememberMine(entry.id);
-      form.reset();
-      clearErrors();
-      renderSaved();
-      setStatus(entry.seat === "ask"
-        ? entry.firstName + " is waiting for a team to ask. You approve requests on this card, then you can text or email each other."
-        : entry.firstName + " is open to any team. A team can text or email you from the Contact button.");
-      status.focus();
+      store.signup(entry).then(function () {
+        form.reset();
+        clearErrors();
+        return refreshBench();
+      }).then(function () {
+        setStatus(entry.seat === "ask"
+          ? entry.firstName + " is waiting for a team to ask. You approve requests on this card, then you can text or email each other."
+          : entry.firstName + " is open to any team. A team can text or email you from the Contact button.");
+        status.focus();
+      }).catch(function () {
+        setStatus("The bench could not save that card. Call the lodge at (724) 745-9860 and they can write your name down.");
+      });
     });
 
     board.addEventListener("click", function (event) {
@@ -108,13 +135,14 @@
           setStatus("Only the person who signed up, or a trivia host, can remove this card.");
           return;
         }
-        writeSaved(readSaved().filter(function (entry) { return entry.id !== id; }));
-        writeRequests(readRequests().filter(function (request) { return request.playerId !== id; }));
-        forgetMine(id);
-        if (requestPlayerId.value === id) hideRequestForm();
-        renderSaved();
-        paintRequestLines();
-        setStatus("Removed from the bench.");
+        store.removePlayer(id).then(function () {
+          if (requestPlayerId.value === id) hideRequestForm();
+          return refreshBench();
+        }).then(function () {
+          setStatus("Removed from the bench.");
+        }).catch(function () {
+          setStatus("Only the person who signed up, or a trivia host, can remove this card.");
+        });
         return;
       }
 
@@ -122,14 +150,7 @@
       const decline = event.target.closest("[data-decline]");
       if (approve || decline) {
         const requestId = (approve || decline).getAttribute(approve ? "data-approve" : "data-decline");
-        const requests = readRequests().map(function (item) {
-          if (item.id !== requestId) return item;
-          item.status = approve ? "approved" : "declined";
-          return item;
-        });
-        writeRequests(requests);
-        renderSaved();
-        setStatus(approve ? "Approved. Use Contact to text or email each other." : "Request declined.");
+        setRequestStatus(requestId, approve ? "approved" : "declined");
         return;
       }
 
@@ -166,8 +187,7 @@
       }
       const playerId = requestPlayerId.value;
       const card = board.querySelector('[data-player-id="' + cssEscape(playerId) + '"]');
-      const requests = readRequests();
-      requests.unshift({
+      store.addRequest({
         id: String(Date.now()),
         playerId: playerId,
         playerName: card ? card.getAttribute("data-player-name") : "Player",
@@ -176,24 +196,23 @@
         note: note.value.trim(),
         status: "pending",
         created: new Date().toISOString()
+      }).then(function () {
+        requestForm.reset();
+        clearRequestErrors();
+        hideRequestForm();
+        return refreshBench();
+      }).then(function () {
+        setStatus("Request sent. They can approve it on this card, and then you can text or email each other.");
+        status.focus();
+      }).catch(function () {
+        setStatus("The request could not be saved. Tell the host at the hall and they can write it down.");
       });
-      if (!writeRequests(requests)) {
-        setStatus("This browser blocked the request. Tell the host at the hall and they can write it down.");
-        return;
-      }
-      requestForm.reset();
-      clearRequestErrors();
-      hideRequestForm();
-      paintRequestLines();
-      setStatus("Request sent. They can approve it on this card, and then you can text or email each other.");
-      status.focus();
     });
 
     document.getElementById("contact-message").addEventListener("input", function () {
       const panel = document.getElementById("contact-panel");
-      const key = panel.dataset.contactKey || "";
-      if (panel.hidden) return;
-      applyContactLinks(contactTarget(key), this.value);
+      if (panel.hidden || !panel.dataset.contactValue) return;
+      applyContactLinks({ name: panel.dataset.contactName, contact: panel.dataset.contactValue }, this.value);
     });
     document.getElementById("contact-close").addEventListener("click", function () {
       document.getElementById("contact-panel").hidden = true;
@@ -210,7 +229,8 @@
         document.getElementById("team-name").focus();
       },
       approve: function (id) { setRequestStatus(id, "approved"); },
-      decline: function (id) { setRequestStatus(id, "declined"); }
+      decline: function (id) { setRequestStatus(id, "declined"); },
+      refresh: refreshBench
     };
 
     document.getElementById("cancel-request").addEventListener("click", function () {
@@ -220,58 +240,79 @@
     });
 
     if (copyButton) copyButton.addEventListener("click", function () {
-      const saved = readSaved();
-      const requests = readRequests();
-      const lines = ["SNPJ Lodge 138 trivia bench"];
-      if (!saved.length) lines.push("No sign-ups saved on this browser yet.");
-      saved.forEach(function (entry) {
-        lines.push(
-          [entry.firstName + " " + entry.lastInitial + ".", entry.contact, entry.availability, entry.strength, entry.note]
-            .filter(Boolean)
-            .join(" | ")
-        );
-      });
-      lines.push("", "Team requests");
-      if (!requests.length) lines.push("No team requests saved on this browser yet.");
-      requests.forEach(function (request) {
-        lines.push(
-          [request.teamName, request.contact, "wants " + request.playerName, request.note]
-            .filter(Boolean)
-            .join(" | ")
-        );
-      });
-      const text = lines.join("\n");
-      copyText(text).then(function (ok) {
-        setStatus(ok ? "Host list copied. It includes contacts and team requests." : "Copy failed. Select the list in the box below.");
-        if (!ok) showExport(text);
+      store.exportHostList().then(function (data) {
+        const saved = data.players || [];
+        const requests = data.requests || [];
+        const lines = ["SNPJ Lodge 138 trivia bench"];
+        if (!saved.length) lines.push("No one is on the bench yet.");
+        saved.forEach(function (entry) {
+          lines.push(
+            [entry.firstName + " " + entry.lastInitial + ".", entry.contact, entry.availability, entry.strength, entry.note]
+              .filter(Boolean)
+              .join(" | ")
+          );
+        });
+        lines.push("", "Team requests");
+        if (!requests.length) lines.push("No team requests yet.");
+        requests.forEach(function (request) {
+          lines.push(
+            [request.teamName, request.contact, "wants " + (request.playerName || "a player"), request.note]
+              .filter(Boolean)
+              .join(" | ")
+          );
+        });
+        const text = lines.join("\n");
+        return copyText(text).then(function (ok) {
+          setStatus(ok ? "Host list copied. It includes contacts and team requests." : "Copy failed. Select the list in the box below.");
+          if (!ok) showExport(text);
+        });
+      }).catch(function () {
+        setStatus("The host list could not be copied.");
       });
     });
 
     if (clearButton) clearButton.addEventListener("click", function () {
-      if (!readSaved().length && !readRequests().length) {
-        setStatus("There are no saved sign-ups or team requests on this browser.");
-        return;
-      }
-      if (!window.confirm("Clear sign-ups and team requests saved in this browser?")) return;
-      writeSaved([]);
-      writeRequests([]);
-      writeMine([]);
-      hideRequestForm();
-      renderSaved();
-      paintRequestLines();
-      setStatus("Saved sign-ups and team requests were cleared on this browser.");
+      store.listPlayers().then(function (players) {
+        return store.listRequests().then(function (requests) {
+          if (!players.length && !requests.length) {
+            setStatus("There are no bench sign-ups or team requests to clear.");
+            return;
+          }
+          const prompt = store.shared()
+            ? "Clear every bench sign-up and team request from the public site?"
+            : "Clear sign-ups and team requests saved in this browser?";
+          if (!window.confirm(prompt)) return;
+          return store.clearBench().then(function () {
+            hideRequestForm();
+            return refreshBench();
+          }).then(function () {
+            setStatus("Bench sign-ups and team requests were cleared.");
+          });
+        });
+      }).catch(function () {
+        setStatus("The bench could not be cleared.");
+      });
     });
 
     document.addEventListener("snpj-host-unlocked", function () {
-      renderSaved();
+      hostReady = true;
+      refreshBench();
     });
+    document.addEventListener("snpj-bench-refresh", refreshBench);
+
+    function refreshBench() {
+      return Promise.all([store.listPlayers(), store.listRequests()]).then(function (result) {
+        benchCache = { players: result[0], requests: result[1] };
+        renderSaved();
+      }).catch(function () {
+        setStatus("The bench could not be loaded.");
+      });
+    }
 
     function renderSaved() {
-      claimExistingSignups();
-      const saved = readSaved();
       openList.replaceChildren();
       askList.replaceChildren();
-      saved.forEach(function (entry) {
+      benchCache.players.forEach(function (entry) {
         const item = card(entry);
         if (entry.seat === "ask") askList.appendChild(item);
         else openList.appendChild(item);
@@ -285,34 +326,40 @@
       board.querySelectorAll("[data-requests-for]").forEach(function (line) {
         const playerId = line.getAttribute("data-requests-for");
         line.replaceChildren();
-        readRequests().filter(function (request) {
+        benchCache.requests.filter(function (request) {
           return request.playerId === playerId && request.status !== "declined";
         }).forEach(function (request) {
           const row = document.createElement("p");
           if (request.status === "approved") {
             row.textContent = request.teamName + " is approved.";
-            const contact = document.createElement("button");
-            contact.type = "button";
-            contact.className = "button";
-            contact.setAttribute("data-contact", "request:" + request.id);
-            contact.setAttribute("onclick", "SNPJ.contact(this)");
-            contact.textContent = "Contact " + request.teamName;
-            row.append(" ", contact);
+            if (canSeeApprovedContact(request)) {
+              const contact = document.createElement("button");
+              contact.type = "button";
+              contact.className = "button";
+              contact.setAttribute("data-contact", "request:" + request.id);
+              contact.setAttribute("onclick", "SNPJ.contact(this)");
+              contact.textContent = store.ownsPlayer(playerId) || hostUnlocked()
+                ? "Contact " + request.teamName
+                : "Contact player";
+              row.append(" ", contact);
+            }
           } else {
             row.textContent = request.teamName + " asked to add you.";
-            const approve = document.createElement("button");
-            approve.type = "button";
-            approve.className = "button";
-            approve.setAttribute("data-approve", request.id);
-            approve.textContent = "Approve";
-            approve.setAttribute("onclick", "SNPJ.approve(this.getAttribute('data-approve'))");
-            const decline = document.createElement("button");
-            decline.type = "button";
-            decline.className = "button button-secondary";
-            decline.setAttribute("data-decline", request.id);
-            decline.textContent = "No thanks";
-            decline.setAttribute("onclick", "SNPJ.decline(this.getAttribute('data-decline'))");
-            row.append(" ", approve, " ", decline);
+            if (canManagePlayer(playerId)) {
+              const approve = document.createElement("button");
+              approve.type = "button";
+              approve.className = "button";
+              approve.setAttribute("data-approve", request.id);
+              approve.textContent = "Approve";
+              approve.setAttribute("onclick", "SNPJ.approve(this.getAttribute('data-approve'))");
+              const decline = document.createElement("button");
+              decline.type = "button";
+              decline.className = "button button-secondary";
+              decline.setAttribute("data-decline", request.id);
+              decline.textContent = "No thanks";
+              decline.setAttribute("onclick", "SNPJ.decline(this.getAttribute('data-decline'))");
+              row.append(" ", approve, " ", decline);
+            }
           }
           line.appendChild(row);
         });
@@ -325,22 +372,32 @@
       const note = document.getElementById("contact-note");
       const key = button.getAttribute("data-contact");
       const message = document.getElementById("contact-message");
-      panel.hidden = false;
-      panel.dataset.contactKey = key;
-      const target = contactTarget(key);
-      heading.textContent = "Contact " + target.name;
-      note.textContent = "This opens your text or email app. The address is not printed on the card.";
-      applyContactLinks(target, message.value);
-      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      contactTarget(key).then(function (target) {
+        if (!target) {
+          setStatus("That contact is not available on this phone or computer.");
+          return;
+        }
+        panel.hidden = false;
+        panel.dataset.contactKey = key;
+        panel.dataset.contactName = target.name;
+        panel.dataset.contactValue = target.contact;
+        heading.textContent = "Contact " + target.name;
+        note.textContent = "This opens your text or email app. The address is not printed on the card.";
+        applyContactLinks(target, message.value);
+        panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }).catch(function () {
+        setStatus("That contact is not available on this phone or computer.");
+      });
     }
 
     function contactTarget(key) {
       if (key.indexOf("request:") === 0) {
-        const request = readRequests().find(function (item) { return item.id === key.slice(8); });
-        return { name: request.teamName, contact: request.contact };
+        const requestId = key.slice(8);
+        const request = benchCache.requests.find(function (item) { return item.id === requestId; });
+        const asPlayer = !!(request && (store.ownsPlayer(request.playerId) || hostUnlocked()));
+        return store.requestContact(requestId, asPlayer);
       }
-      const entry = readSaved().find(function (item) { return item.id === key; });
-      return { name: entry.firstName, contact: entry.contact };
+      return store.playerContact(key);
     }
 
     function applyContactLinks(target, message) {
@@ -354,12 +411,13 @@
     }
 
     function setRequestStatus(id, statusName) {
-      writeRequests(readRequests().map(function (item) {
-        if (item.id === id) item.status = statusName;
-        return item;
-      }));
-      renderSaved();
-      setStatus(statusName === "approved" ? "Approved. Use Contact to text or email each other." : "Request declined.");
+      store.setRequestStatus(id, statusName).then(function () {
+        return refreshBench();
+      }).then(function () {
+        setStatus(statusName === "approved" ? "Approved. Use Contact to text or email each other." : "Request declined.");
+      }).catch(function () {
+        setStatus("Only the person who signed up, or a trivia host, can answer this request.");
+      });
     }
 
     function hideRequestForm() {
@@ -433,7 +491,15 @@
     }
 
     function canRemove(id) {
-      return hostUnlocked() || readMine().indexOf(id) !== -1;
+      return hostUnlocked() || store.ownsPlayer(id);
+    }
+
+    function canManagePlayer(id) {
+      return !store.shared() || hostUnlocked() || store.ownsPlayer(id);
+    }
+
+    function canSeeApprovedContact(request) {
+      return !store.shared() || hostUnlocked() || store.ownsPlayer(request.playerId) || store.ownsRequest(request.id);
     }
 
     function check(input, ok, message) {
@@ -497,81 +563,8 @@
     return String(value).replace(/"/g, '\\"');
   }
 
-  function readRequests() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(REQUEST_KEY) || "[]");
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (error) {
-      return [];
-    }
-  }
-
-  function writeRequests(entries) {
-    try {
-      localStorage.setItem(REQUEST_KEY, JSON.stringify(entries));
-      return true;
-    } catch (error) {
-      return false;
-    }
-  }
-
   function hostUnlocked() {
-    try {
-      return sessionStorage.getItem("snpj138-trivia-host") === "yes";
-    } catch (error) {
-      return false;
-    }
-  }
-
-  function readMine() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(MINE_KEY) || "[]");
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (error) {
-      return [];
-    }
-  }
-
-  function writeMine(ids) {
-    try {
-      localStorage.setItem(MINE_KEY, JSON.stringify(ids));
-      return true;
-    } catch (error) {
-      return false;
-    }
-  }
-
-  function rememberMine(id) {
-    const mine = readMine();
-    if (mine.indexOf(id) === -1) mine.push(id);
-    writeMine(mine);
-  }
-
-  function forgetMine(id) {
-    writeMine(readMine().filter(function (item) { return item !== id; }));
-  }
-
-  function claimExistingSignups() {
-    if (localStorage.getItem(MINE_KEY) !== null) return;
-    writeMine(readSaved().map(function (entry) { return entry.id; }));
-  }
-
-  function readSaved() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (error) {
-      return [];
-    }
-  }
-
-  function writeSaved(entries) {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-      return true;
-    } catch (error) {
-      return false;
-    }
+    return hostReady;
   }
 
   function initHost() {
@@ -581,33 +574,59 @@
     if (!gate || !tools) return;
     const form = document.getElementById("host-form");
     const status = document.getElementById("host-status");
+    const codeFields = document.getElementById("host-code-fields");
+    const loginFields = document.getElementById("host-login-fields");
+    const signOut = document.getElementById("host-sign-out");
+
+    if (store.shared()) {
+      if (codeFields) codeFields.hidden = true;
+      if (loginFields) loginFields.hidden = false;
+      const code = document.getElementById("host-code");
+      if (code) code.required = false;
+      const username = document.getElementById("host-username");
+      const password = document.getElementById("host-password");
+      if (username) username.required = true;
+      if (password) password.required = true;
+    }
 
     function unlock() {
+      hostReady = true;
       gate.hidden = true;
       tools.hidden = false;
       if (review) review.hidden = false;
       const boardTools = document.getElementById("host-board");
       if (boardTools) boardTools.hidden = false;
+      if (signOut) signOut.hidden = false;
       document.dispatchEvent(new Event("snpj-host-unlocked"));
     }
 
-    try {
-      if (sessionStorage.getItem("snpj138-trivia-host") === "yes") unlock();
-    } catch (error) {}
+    if (hostReady) unlock();
 
     form.addEventListener("submit", function (event) {
       event.preventDefault();
-      const input = document.getElementById("host-code");
-      if (input.value.trim().toLowerCase() !== "strabane138") {
+      const username = document.getElementById("host-username");
+      const password = document.getElementById("host-password");
+      const code = document.getElementById("host-code");
+      store.signIn(
+        username ? username.value.trim() : "",
+        password ? password.value : "",
+        code ? code.value : ""
+      ).then(function () {
+        unlock();
+        const heading = tools.querySelector("h2");
+        if (heading) heading.focus();
+      }).catch(function (error) {
         status.hidden = false;
-        status.textContent = "That host code did not match.";
-        input.focus();
-        return;
-      }
-      try { sessionStorage.setItem("snpj138-trivia-host", "yes"); } catch (error) {}
-      unlock();
-      const heading = tools.querySelector("h2");
-      if (heading) heading.focus();
+        status.textContent = error.message || "Those host details did not match.";
+        if (store.shared() && username) username.focus();
+        else if (code) code.focus();
+      });
+    });
+
+    if (signOut) signOut.addEventListener("click", function () {
+      store.signOut().then(function () {
+        window.location.reload();
+      });
     });
   }
 
@@ -615,10 +634,15 @@
     const standings = document.querySelector("[data-standings]");
     const home = document.getElementById("home-podium");
     if (!standings && !home) return;
-    loadBoard().then(function (board) {
-      if (standings) renderStandings(standings, board);
-      if (home) renderHomeBoard(board);
-    });
+    refreshBoard();
+    document.addEventListener("snpj-board-refresh", refreshBoard);
+
+    function refreshBoard() {
+      store.loadBoard().then(function (board) {
+        if (standings) renderStandings(standings, board);
+        if (home) renderHomeBoard(board);
+      });
+    }
   }
 
   function initHostBoard() {
@@ -648,7 +672,7 @@
 
     function start() {
       if (!hostUnlocked()) return;
-      loadBoard().then(function (loaded) {
+      store.loadBoard().then(function (loaded) {
         board = loaded;
         paintRows(nightSelect.value);
       });
@@ -689,13 +713,15 @@
         }).sort(function (a, b) { return b.score - a.score || a.name.localeCompare(b.name); })
       });
       next.nights.sort(function (a, b) { return a.id.localeCompare(b.id); });
-      if (!writeBoard(next)) {
-        setBoardStatus("This browser blocked the save. Try again, or download the board file.");
-        return;
-      }
-      board = next;
-      paintRows(nightId);
-      setBoardStatus(label + " is saved on this browser. Download the board file when you want those scores on the public site.");
+      store.saveBoard(next).then(function () {
+        board = next;
+        paintRows(nightId);
+        setBoardStatus(store.shared()
+          ? label + " is saved. The public leaderboard will show these scores."
+          : label + " is saved on this browser. Download the board file when you want those scores on the public site.");
+      }).catch(function () {
+        setBoardStatus("The leaderboard could not be saved. Try again.");
+      });
     });
     document.getElementById("download-board").addEventListener("click", function () {
       if (!hostUnlocked() || !board) return;
@@ -709,16 +735,32 @@
     });
     document.getElementById("restore-examples").addEventListener("click", function () {
       if (!hostUnlocked()) return;
-      localStorage.removeItem("snpj138-trivia-board");
-      loadBoard().then(function (loaded) {
+      store.restoreExamples().then(function (loaded) {
         board = loaded;
         paintRows(nightSelect.value);
-        setBoardStatus("The example board is back on this browser.");
+        setBoardStatus(store.shared()
+          ? "The example board is back on the public site."
+          : "The example board is back on this browser.");
+      }).catch(function () {
+        setBoardStatus("The example board could not be restored.");
       });
     });
 
     document.addEventListener("snpj-host-unlocked", start);
     start();
+  }
+
+  function watchSharedUpdates() {
+    if (!store.shared()) return;
+    window.setInterval(function () {
+      document.dispatchEvent(new Event("snpj-bench-refresh"));
+      document.dispatchEvent(new Event("snpj-board-refresh"));
+    }, 20000);
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState !== "visible") return;
+      document.dispatchEvent(new Event("snpj-bench-refresh"));
+      document.dispatchEvent(new Event("snpj-board-refresh"));
+    });
   }
 
   function fillNightChoices(select) {
@@ -758,52 +800,6 @@
     }).filter(function (team) {
       return team.name || team.score || team.note;
     });
-  }
-
-  function loadBoard() {
-    const local = readLocalBoard();
-    if (local) return Promise.resolve(local);
-    return fetch("data/leaderboard.json").then(function (response) {
-      if (!response.ok) throw new Error("missing board");
-      return response.json();
-    }).then(function (board) {
-      return validBoard(board) ? board : exampleBoard();
-    }).catch(function () {
-      return exampleBoard();
-    });
-  }
-
-  function readLocalBoard() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem("snpj138-trivia-board") || "null");
-      return validBoard(parsed) ? parsed : null;
-    } catch (error) {
-      return null;
-    }
-  }
-
-  function writeBoard(board) {
-    try {
-      localStorage.setItem("snpj138-trivia-board", JSON.stringify(board));
-      return true;
-    } catch (error) {
-      return false;
-    }
-  }
-
-  function validBoard(board) {
-    return !!(board && Array.isArray(board.nights));
-  }
-
-  function exampleBoard() {
-    return {
-      example: true,
-      nights: [
-        { id: "2027-01", label: "January", teams: [{ name: "Lane Closers", score: 36, note: "Won the wager" }, { name: "Latimer Regulars", score: 33, note: "Close behind" }, { name: "The Side Order", score: 31, note: "Strong night" }, { name: "No Name Yet", score: 24, note: "Filled in from the bench" }, { name: "Gutter Diplomats", score: 22, note: "Back next month" }] },
-        { id: "2027-02", label: "February", teams: [{ name: "Latimer Regulars", score: 38, note: "Won the night" }, { name: "Lane Closers", score: 30, note: "Quiet wager" }, { name: "Vinyl Cousins", score: 29, note: "One-night team" }, { name: "The Side Order", score: 27, note: "Even across the rounds" }, { name: "Gutter Diplomats", score: 21, note: "Back next month" }] },
-        { id: "2027-03", label: "March", teams: [{ name: "Gutter Diplomats", score: 35, note: "Won the night" }, { name: "Lane Closers", score: 34, note: "One point behind" }, { name: "Latimer Regulars", score: 28, note: "Solid night" }, { name: "Fourth and Long", score: 26, note: "Visiting team" }, { name: "The Side Order", score: 21, note: "Back next month" }] }
-      ]
-    };
   }
 
   function yearTotals(board) {

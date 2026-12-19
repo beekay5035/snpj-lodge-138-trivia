@@ -40,14 +40,26 @@
     <section class="wrap section" id="host-gate">
       <h2>Host code</h2>
       <form id="host-form" class="form" novalidate>
-        <div class="field">
+        <div id="host-code-fields" class="field">
           <label for="host-code">Host code</label>
           <input id="host-code" name="hostCode" type="password" autocomplete="current-password" required>
+        </div>
+        <div id="host-login-fields" hidden>
+          <div class="field">
+            <label for="host-username">Host username</label>
+            <input id="host-username" name="hostUsername" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="host-password">Host password</label>
+            <input id="host-password" name="hostPassword" type="password" autocomplete="current-password">
+          </div>
         </div>
         <button class="button" type="submit">Open host tools</button>
       </form>
       <p id="host-status" class="status" tabindex="-1" hidden></p>
     </section>
+
+    <p class="wrap"><button class="button button-secondary" type="button" id="host-sign-out" hidden>Sign out</button></p>
 
     <section class="wrap section" id="host-review" hidden>
       <div id="bench-board">
@@ -107,7 +119,7 @@
       <p>Copy the host list if you want the names and contacts in one place. Clearing this browser removes the sign-ups and requests stored here.</p>
       <div class="button-row">
         <button class="button" type="button" id="copy-host">Copy host list</button>
-        <button class="button button-secondary" type="button" id="clear-bench">Clear saved sign-ups</button>
+          <button class="button button-secondary" type="button" id="clear-bench">Clear saved sign-ups</button>
       </div>
       <label class="visually-hidden" for="host-export">Host list</label>
       <textarea id="host-export" hidden></textarea>
@@ -153,6 +165,9 @@
     </div>
     <p class="fine legal wrap">Trivia is the first Tuesday of every month at 6:30 PM, starting January 2027. Anyone can play. Facebook has event updates, and the official lodge website is snpj.org/lodge/strabane.</p>
   </footer>
-  <script src="js/site.js?v=11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js?v=13"></script>
+  <script src="js/store.js?v=13"></script>
+  <script src="js/site.js?v=13"></script>
 </body>
 </html>
