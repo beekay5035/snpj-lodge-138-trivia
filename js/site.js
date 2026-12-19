@@ -6,9 +6,14 @@
   initStandings();
   initSignup();
   initHost();
+  initBoard();
+  initHostBoard();
 
   function initStandings() {
-    const root = document.querySelector("[data-standings]");
+    bindStandings(document.querySelector("[data-standings]"));
+  }
+
+  function bindStandings(root) {
     if (!root) return;
     const buttons = Array.from(root.querySelectorAll("[data-night]"));
     const boards = Array.from(root.querySelectorAll("[data-board]"));
@@ -581,6 +586,8 @@
       gate.hidden = true;
       tools.hidden = false;
       if (review) review.hidden = false;
+      const boardTools = document.getElementById("host-board");
+      if (boardTools) boardTools.hidden = false;
       document.dispatchEvent(new Event("snpj-host-unlocked"));
     }
 
@@ -602,6 +609,360 @@
       const heading = tools.querySelector("h2");
       if (heading) heading.focus();
     });
+  }
+
+  function initBoard() {
+    const standings = document.querySelector("[data-standings]");
+    const home = document.getElementById("home-podium");
+    if (!standings && !home) return;
+    loadBoard().then(function (board) {
+      if (standings) renderStandings(standings, board);
+      if (home) renderHomeBoard(board);
+    });
+  }
+
+  function initHostBoard() {
+    const root = document.getElementById("host-board");
+    if (!root) return;
+    const nightSelect = document.getElementById("board-night");
+    const rows = document.getElementById("board-rows");
+    const status = document.getElementById("board-status");
+    let board = null;
+
+    fillNightChoices(nightSelect);
+
+    function setBoardStatus(message) {
+      status.hidden = false;
+      status.textContent = message;
+      status.focus();
+    }
+
+    function paintRows(nightId) {
+      const night = board.nights.find(function (item) { return item.id === nightId; });
+      const teams = night ? night.teams : [];
+      rows.replaceChildren();
+      (teams.length ? teams : [{ name: "", score: "", note: "" }, { name: "", score: "", note: "" }, { name: "", score: "", note: "" }]).forEach(function (team) {
+        rows.appendChild(scoreRow(team));
+      });
+    }
+
+    function start() {
+      if (!hostUnlocked()) return;
+      loadBoard().then(function (loaded) {
+        board = loaded;
+        paintRows(nightSelect.value);
+      });
+    }
+
+    nightSelect.addEventListener("change", function () {
+      if (board) paintRows(nightSelect.value);
+    });
+    document.getElementById("add-board-row").addEventListener("click", function () {
+      rows.appendChild(scoreRow({ name: "", score: "", note: "" }));
+      rows.lastElementChild.querySelector("input").focus();
+    });
+    document.getElementById("save-board").addEventListener("click", function () {
+      if (!hostUnlocked() || !board) return;
+      const teams = readScoreRows(rows);
+      if (!teams.length) {
+        setBoardStatus("Add at least one team and score for this night.");
+        return;
+      }
+      const invalid = teams.find(function (team) {
+        return !team.name || team.score === "" || Number(team.score) < 0 || Number(team.score) > 40;
+      });
+      if (invalid) {
+        setBoardStatus("Each team needs a name and a score from 0 to 40.");
+        return;
+      }
+      const nightId = nightSelect.value;
+      const label = nightSelect.options[nightSelect.selectedIndex].textContent;
+      const next = {
+        example: false,
+        nights: board.example ? [] : board.nights.filter(function (night) { return night.id !== nightId; })
+      };
+      next.nights.push({
+        id: nightId,
+        label: label,
+        teams: teams.map(function (team) {
+          return { name: team.name, score: Number(team.score), note: team.note };
+        }).sort(function (a, b) { return b.score - a.score || a.name.localeCompare(b.name); })
+      });
+      next.nights.sort(function (a, b) { return a.id.localeCompare(b.id); });
+      if (!writeBoard(next)) {
+        setBoardStatus("This browser blocked the save. Try again, or download the board file.");
+        return;
+      }
+      board = next;
+      paintRows(nightId);
+      setBoardStatus(label + " is saved on this browser. Download the board file when you want those scores on the public site.");
+    });
+    document.getElementById("download-board").addEventListener("click", function () {
+      if (!hostUnlocked() || !board) return;
+      const blob = new Blob([JSON.stringify(board, null, 2)], { type: "application/json" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "leaderboard.json";
+      link.click();
+      URL.revokeObjectURL(link.href);
+      setBoardStatus("Board file downloaded.");
+    });
+    document.getElementById("restore-examples").addEventListener("click", function () {
+      if (!hostUnlocked()) return;
+      localStorage.removeItem("snpj138-trivia-board");
+      loadBoard().then(function (loaded) {
+        board = loaded;
+        paintRows(nightSelect.value);
+        setBoardStatus("The example board is back on this browser.");
+      });
+    });
+
+    document.addEventListener("snpj-host-unlocked", start);
+    start();
+  }
+
+  function fillNightChoices(select) {
+    const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    for (let year = 2027; year <= 2028; year += 1) {
+      months.forEach(function (month, index) {
+        const option = document.createElement("option");
+        option.value = year + "-" + String(index + 1).padStart(2, "0");
+        option.textContent = month + " " + year;
+        select.appendChild(option);
+      });
+    }
+  }
+
+  function scoreRow(team) {
+    const row = document.createElement("div");
+    row.className = "score-row";
+    row.innerHTML = '<label>Team<input maxlength="60" value=""></label><label>Score<input type="number" min="0" max="40" inputmode="numeric"></label><label>Note<input maxlength="80"></label><button class="button button-secondary" type="button">Remove</button>';
+    const inputs = row.querySelectorAll("input");
+    inputs[0].value = team.name || "";
+    inputs[1].value = team.score === 0 || team.score ? team.score : "";
+    inputs[2].value = team.note || "";
+    row.querySelector("button").addEventListener("click", function () {
+      row.remove();
+    });
+    return row;
+  }
+
+  function readScoreRows(rows) {
+    return Array.from(rows.querySelectorAll(".score-row")).map(function (row) {
+      const inputs = row.querySelectorAll("input");
+      return {
+        name: inputs[0].value.trim(),
+        score: inputs[1].value.trim(),
+        note: inputs[2].value.trim()
+      };
+    }).filter(function (team) {
+      return team.name || team.score || team.note;
+    });
+  }
+
+  function loadBoard() {
+    const local = readLocalBoard();
+    if (local) return Promise.resolve(local);
+    return fetch("data/leaderboard.json").then(function (response) {
+      if (!response.ok) throw new Error("missing board");
+      return response.json();
+    }).then(function (board) {
+      return validBoard(board) ? board : exampleBoard();
+    }).catch(function () {
+      return exampleBoard();
+    });
+  }
+
+  function readLocalBoard() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem("snpj138-trivia-board") || "null");
+      return validBoard(parsed) ? parsed : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writeBoard(board) {
+    try {
+      localStorage.setItem("snpj138-trivia-board", JSON.stringify(board));
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function validBoard(board) {
+    return !!(board && Array.isArray(board.nights));
+  }
+
+  function exampleBoard() {
+    return {
+      example: true,
+      nights: [
+        { id: "2027-01", label: "January", teams: [{ name: "Lane Closers", score: 36, note: "Won the wager" }, { name: "Latimer Regulars", score: 33, note: "Close behind" }, { name: "The Side Order", score: 31, note: "Strong night" }, { name: "No Name Yet", score: 24, note: "Filled in from the bench" }, { name: "Gutter Diplomats", score: 22, note: "Back next month" }] },
+        { id: "2027-02", label: "February", teams: [{ name: "Latimer Regulars", score: 38, note: "Won the night" }, { name: "Lane Closers", score: 30, note: "Quiet wager" }, { name: "Vinyl Cousins", score: 29, note: "One-night team" }, { name: "The Side Order", score: 27, note: "Even across the rounds" }, { name: "Gutter Diplomats", score: 21, note: "Back next month" }] },
+        { id: "2027-03", label: "March", teams: [{ name: "Gutter Diplomats", score: 35, note: "Won the night" }, { name: "Lane Closers", score: 34, note: "One point behind" }, { name: "Latimer Regulars", score: 28, note: "Solid night" }, { name: "Fourth and Long", score: 26, note: "Visiting team" }, { name: "The Side Order", score: 21, note: "Back next month" }] }
+      ]
+    };
+  }
+
+  function yearTotals(board) {
+    const totals = {};
+    board.nights.forEach(function (night) {
+      night.teams.forEach(function (team) {
+        const key = team.name.toLocaleLowerCase();
+        if (!totals[key]) totals[key] = { name: team.name, nights: 0, points: 0 };
+        totals[key].nights += 1;
+        totals[key].points += Number(team.score) || 0;
+      });
+    });
+    return Object.keys(totals).map(function (key) { return totals[key]; }).sort(function (a, b) {
+      return b.points - a.points || a.name.localeCompare(b.name);
+    });
+  }
+
+  function renderStandings(root, board) {
+    const example = !!board.example;
+    const lede = document.getElementById("board-lede");
+    if (lede) {
+      lede.textContent = example
+        ? "Trivia is every month unless we post a change. Teams that come back through the year play a championship game at the end of the year. The teams below are examples until after the first game in January."
+        : "Trivia is every month unless we post a change. Teams that come back through the year play a championship game at the end of the year.";
+    }
+    const switcher = document.createElement("div");
+    switcher.className = "switch";
+    switcher.setAttribute("role", "group");
+    switcher.setAttribute("aria-label", "Choose a board");
+    const choices = [{ id: "all", label: "All" }, { id: "year", label: "Year" }].concat(board.nights.map(function (night) {
+      return { id: night.id, label: night.label };
+    }));
+    choices.forEach(function (choice, index) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("data-night", choice.id);
+      button.setAttribute("aria-pressed", index === 0 ? "true" : "false");
+      button.textContent = choice.label;
+      switcher.appendChild(button);
+    });
+    const list = document.createElement("div");
+    list.appendChild(yearArticle(board, example));
+    board.nights.forEach(function (night) {
+      list.appendChild(nightArticle(night, example));
+    });
+    root.replaceChildren(switcher, list);
+    bindStandings(root);
+  }
+
+  function yearArticle(board, example) {
+    const totals = yearTotals(board);
+    const article = document.createElement("article");
+    article.className = "board";
+    article.setAttribute("data-board", "year");
+    const heading = document.createElement("h2");
+    heading.textContent = "Year totals ";
+    if (example) heading.appendChild(exampleFlag());
+    const note = document.createElement("p");
+    note.textContent = "These points add up each monthly night. They show who is in the running before the championship game at the end of the year.";
+    article.append(heading, note);
+    if (totals.length) article.appendChild(podium(totals.slice(0, 3), "points"));
+    article.appendChild(yearTable(totals, example));
+    return article;
+  }
+
+  function nightArticle(night, example) {
+    const article = document.createElement("article");
+    article.className = "board";
+    article.setAttribute("data-board", night.id);
+    const heading = document.createElement("h2");
+    heading.textContent = night.label + " ";
+    if (example) heading.appendChild(exampleFlag());
+    article.appendChild(heading);
+    article.appendChild(nightTable(night, example));
+    return article;
+  }
+
+  function exampleFlag() {
+    const flag = document.createElement("span");
+    flag.className = "flag";
+    flag.textContent = "Example";
+    return flag;
+  }
+
+  function podium(teams, scoreKey) {
+    const list = document.createElement("ol");
+    list.className = "podium";
+    teams.forEach(function (team, index) {
+      const item = document.createElement("li");
+      item.innerHTML = '<span class="place"></span><strong></strong><span class="score"></span>';
+      item.querySelector(".place").textContent = String(index + 1);
+      item.querySelector("strong").textContent = team.name;
+      item.querySelector(".score").textContent = String(team[scoreKey]);
+      list.appendChild(item);
+    });
+    return list;
+  }
+
+  function yearTable(totals, example) {
+    const table = document.createElement("table");
+    const caption = document.createElement("caption");
+    caption.textContent = example
+      ? "Example year totals. Points are the sum of the three sample nights. A single night is scored out of 40."
+      : "Year totals. Points are the sum of each monthly night.";
+    table.appendChild(caption);
+    table.innerHTML += "<thead><tr><th scope=\"col\">Place</th><th scope=\"col\">Team</th><th scope=\"col\">Nights</th><th class=\"num\" scope=\"col\">Points</th></tr></thead>";
+    const body = document.createElement("tbody");
+    totals.forEach(function (team, index) {
+      const row = document.createElement("tr");
+      row.innerHTML = "<td class=\"rank\"></td><td></td><td></td><td class=\"num\"></td>";
+      row.children[0].textContent = String(index + 1);
+      row.children[1].textContent = team.name;
+      row.children[2].textContent = String(team.nights);
+      row.children[3].textContent = String(team.points);
+      body.appendChild(row);
+    });
+    table.appendChild(body);
+    return table;
+  }
+
+  function nightTable(night, example) {
+    const table = document.createElement("table");
+    const caption = document.createElement("caption");
+    caption.textContent = example ? "Example " + night.label + " night, out of 40." : night.label + " night, out of 40.";
+    table.appendChild(caption);
+    table.innerHTML += "<thead><tr><th scope=\"col\">Place</th><th scope=\"col\">Team</th><th class=\"num\" scope=\"col\">Score</th><th scope=\"col\">Note</th></tr></thead>";
+    const body = document.createElement("tbody");
+    night.teams.slice().sort(function (a, b) { return b.score - a.score || a.name.localeCompare(b.name); }).forEach(function (team, index) {
+      const row = document.createElement("tr");
+      row.innerHTML = "<td class=\"rank\"></td><td></td><td class=\"num\"></td><td></td>";
+      row.children[0].textContent = String(index + 1);
+      row.children[1].textContent = team.name;
+      row.children[2].textContent = String(team.score);
+      row.children[3].textContent = team.note || "";
+      body.appendChild(row);
+    });
+    table.appendChild(body);
+    return table;
+  }
+
+  function renderHomeBoard(board) {
+    const list = document.getElementById("home-podium");
+    const note = document.getElementById("home-board-note");
+    const totals = yearTotals(board).slice(0, 3);
+    list.replaceChildren();
+    totals.forEach(function (team, index) {
+      const item = document.createElement("li");
+      item.innerHTML = '<span class="place"></span><strong></strong><span class="score"></span><span></span>';
+      item.querySelector(".place").textContent = String(index + 1);
+      item.querySelector("strong").textContent = team.name;
+      item.querySelector(".score").textContent = String(team.points);
+      item.lastElementChild.textContent = board.example ? team.nights + " example nights" : team.nights + (team.nights === 1 ? " night" : " nights");
+      list.appendChild(item);
+    });
+    if (note) {
+      note.textContent = board.example
+        ? "These scores are examples until after the first game in January. Trivia is every month unless we post a change. Teams that come back through the year play a championship game at the end of the year."
+        : "These are the year totals so far. Trivia is every month unless we post a change. Teams that come back through the year play a championship game at the end of the year.";
+    }
   }
 
   function copyText(text) {

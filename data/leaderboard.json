@@ -1,0 +1,38 @@
+{
+  "example": true,
+  "nights": [
+    {
+      "id": "2027-01",
+      "label": "January",
+      "teams": [
+        { "name": "Lane Closers", "score": 36, "note": "Won the wager" },
+        { "name": "Latimer Regulars", "score": 33, "note": "Close behind" },
+        { "name": "The Side Order", "score": 31, "note": "Strong night" },
+        { "name": "No Name Yet", "score": 24, "note": "Filled in from the bench" },
+        { "name": "Gutter Diplomats", "score": 22, "note": "Back next month" }
+      ]
+    },
+    {
+      "id": "2027-02",
+      "label": "February",
+      "teams": [
+        { "name": "Latimer Regulars", "score": 38, "note": "Won the night" },
+        { "name": "Lane Closers", "score": 30, "note": "Quiet wager" },
+        { "name": "Vinyl Cousins", "score": 29, "note": "One-night team" },
+        { "name": "The Side Order", "score": 27, "note": "Even across the rounds" },
+        { "name": "Gutter Diplomats", "score": 21, "note": "Back next month" }
+      ]
+    },
+    {
+      "id": "2027-03",
+      "label": "March",
+      "teams": [
+        { "name": "Gutter Diplomats", "score": 35, "note": "Won the night" },
+        { "name": "Lane Closers", "score": 34, "note": "One point behind" },
+        { "name": "Latimer Regulars", "score": 28, "note": "Solid night" },
+        { "name": "Fourth and Long", "score": 26, "note": "Visiting team" },
+        { "name": "The Side Order", "score": 21, "note": "Back next month" }
+      ]
+    }
+  ]
+}

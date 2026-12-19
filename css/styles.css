@@ -524,6 +524,28 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 }
 #request-form { margin-top: 1.25rem; }
 
+.score-rows { display: grid; gap: 0.8rem; }
+.score-row {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.8rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.score-row label { display: grid; gap: 0.25rem; font-weight: 700; }
+.score-row input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+@media (min-width: 720px) {
+  .score-row { grid-template-columns: 1.4fr 6rem 1.2fr auto; align-items: end; }
+}
+
 .host-note { margin-top: 1.2rem; }
 .host-note summary { cursor: pointer; font-weight: 700; }
 .host-note p { max-width: 65ch; }

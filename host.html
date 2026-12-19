@@ -34,7 +34,7 @@
     <header class="page-hero wrap">
       <p class="kicker">For the trivia hosts</p>
       <h1>Host tools</h1>
-      <p class="lede">This page is for the people running trivia. Enter the host code to review the bench saved in this browser.</p>
+      <p class="lede">This page is for the people running trivia. Enter the host code to review the bench and update the leaderboard.</p>
     </header>
 
     <section class="wrap section" id="host-gate">
@@ -112,6 +112,25 @@
       <label class="visually-hidden" for="host-export">Host list</label>
       <textarea id="host-export" hidden></textarea>
     </section>
+
+    <section class="wrap section" id="host-board" hidden>
+      <h2>Update the leaderboard</h2>
+      <p class="measure">Choose a night, enter each team and score, then save. Year totals add those nights together. Scores saved here show on this phone or computer. Download the board file when you want those scores on the public site.</p>
+      <div class="form">
+        <div class="field">
+          <label for="board-night">Trivia night</label>
+          <select id="board-night"></select>
+        </div>
+        <div id="board-rows" class="score-rows"></div>
+        <div class="button-row">
+          <button class="button button-secondary" type="button" id="add-board-row">Add a team</button>
+          <button class="button" type="button" id="save-board">Save this night</button>
+          <button class="button button-secondary" type="button" id="download-board">Download board file</button>
+          <button class="button button-secondary" type="button" id="restore-examples">Restore example board</button>
+        </div>
+      </div>
+      <p id="board-status" class="status" tabindex="-1" hidden></p>
+    </section>
   </main>
   <footer class="site-footer">
     <div class="wrap footer-grid">
@@ -134,6 +153,6 @@
     </div>
     <p class="fine legal wrap">Trivia is the first Tuesday of every month at 6:30 PM, starting January 2027. Anyone can play. Facebook has event updates, and the official lodge website is snpj.org/lodge/strabane.</p>
   </footer>
-  <script src="js/site.js?v=9"></script>
+  <script src="js/site.js?v=11"></script>
 </body>
 </html>
