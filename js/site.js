@@ -1,9 +1,11 @@
 (function () {
   const STORAGE_KEY = "snpj138-trivia-bench";
   const REQUEST_KEY = "snpj138-trivia-requests";
+  const MINE_KEY = "snpj138-trivia-mine";
 
   initStandings();
   initSignup();
+  initHost();
 
   function initStandings() {
     const root = document.querySelector("[data-standings]");
@@ -29,8 +31,9 @@
 
   function initSignup() {
     const form = document.getElementById("bench-form");
-    if (!form) return;
     const board = document.getElementById("bench-board");
+    if (!board) return;
+
     const openList = document.getElementById("open-bench");
     const askList = document.getElementById("ask-bench");
     const openEmpty = document.getElementById("open-empty");
@@ -45,7 +48,7 @@
     renderSaved();
     paintRequestLines();
 
-    form.addEventListener("submit", function (event) {
+    if (form) form.addEventListener("submit", function (event) {
       event.preventDefault();
       const first = document.getElementById("first-name");
       const initial = document.getElementById("last-initial");
@@ -82,6 +85,7 @@
         return;
       }
 
+      rememberMine(entry.id);
       form.reset();
       clearErrors();
       renderSaved();
@@ -95,12 +99,17 @@
       const remove = event.target.closest("[data-remove]");
       if (remove) {
         const id = remove.getAttribute("data-remove");
+        if (!canRemove(id)) {
+          setStatus("Only the person who signed up, or a trivia host, can remove this card.");
+          return;
+        }
         writeSaved(readSaved().filter(function (entry) { return entry.id !== id; }));
         writeRequests(readRequests().filter(function (request) { return request.playerId !== id; }));
+        forgetMine(id);
         if (requestPlayerId.value === id) hideRequestForm();
         renderSaved();
         paintRequestLines();
-        setStatus("Removed from this browser.");
+        setStatus("Removed from the bench.");
         return;
       }
 
@@ -128,10 +137,7 @@
       const request = event.target.closest("[data-request]");
       if (!request) return;
       const card = request.closest("[data-player-id]");
-      if (!card || card.getAttribute("data-example") === "true") {
-        setStatus("This card is an example. On a real ask-first card, the player approves you before either of you can text.");
-        return;
-      }
+      if (!card) return;
       requestPlayerId.value = card.getAttribute("data-player-id");
       requestHeading.textContent = "Ask " + card.getAttribute("data-player-name") + " to join your team";
       requestForm.hidden = false;
@@ -181,7 +187,7 @@
     document.getElementById("contact-message").addEventListener("input", function () {
       const panel = document.getElementById("contact-panel");
       const key = panel.dataset.contactKey || "";
-      if (panel.hidden || key.indexOf("example-") === 0) return;
+      if (panel.hidden) return;
       applyContactLinks(contactTarget(key), this.value);
     });
     document.getElementById("contact-close").addEventListener("click", function () {
@@ -192,10 +198,7 @@
       contact: function (button) { openContact(button); },
       ask: function (button) {
         const card = button.closest("[data-player-id]");
-        if (!card || card.getAttribute("data-example") === "true") {
-          setStatus("This card is an example. On a real ask-first card, the player approves you before either of you can text.");
-          return;
-        }
+        if (!card) return;
         requestPlayerId.value = card.getAttribute("data-player-id");
         requestHeading.textContent = "Ask " + card.getAttribute("data-player-name") + " to join your team";
         requestForm.hidden = false;
@@ -211,7 +214,7 @@
       hideRequestForm();
     });
 
-    copyButton.addEventListener("click", function () {
+    if (copyButton) copyButton.addEventListener("click", function () {
       const saved = readSaved();
       const requests = readRequests();
       const lines = ["SNPJ Lodge 138 trivia bench"];
@@ -239,7 +242,7 @@
       });
     });
 
-    clearButton.addEventListener("click", function () {
+    if (clearButton) clearButton.addEventListener("click", function () {
       if (!readSaved().length && !readRequests().length) {
         setStatus("There are no saved sign-ups or team requests on this browser.");
         return;
@@ -247,13 +250,19 @@
       if (!window.confirm("Clear sign-ups and team requests saved in this browser?")) return;
       writeSaved([]);
       writeRequests([]);
+      writeMine([]);
       hideRequestForm();
       renderSaved();
       paintRequestLines();
       setStatus("Saved sign-ups and team requests were cleared on this browser.");
     });
 
+    document.addEventListener("snpj-host-unlocked", function () {
+      renderSaved();
+    });
+
     function renderSaved() {
+      claimExistingSignups();
       const saved = readSaved();
       openList.replaceChildren();
       askList.replaceChildren();
@@ -309,23 +318,14 @@
       const panel = document.getElementById("contact-panel");
       const heading = document.getElementById("contact-heading");
       const note = document.getElementById("contact-note");
-      const text = document.getElementById("contact-text");
-      const email = document.getElementById("contact-email");
       const key = button.getAttribute("data-contact");
       const message = document.getElementById("contact-message");
       panel.hidden = false;
       panel.dataset.contactKey = key;
-      if (key.indexOf("example-") === 0) {
-        heading.textContent = "Contact " + button.closest("[data-player-name]").getAttribute("data-player-name");
-        note.textContent = "This is an example card. On a real card, Text or Email opens a private message and leaves the address off the page.";
-        text.hidden = true;
-        email.hidden = true;
-      } else {
-        const target = contactTarget(key);
-        heading.textContent = "Contact " + target.name;
-        note.textContent = "This opens your text or email app. The address is not printed on the card.";
-        applyContactLinks(target, message.value);
-      }
+      const target = contactTarget(key);
+      heading.textContent = "Contact " + target.name;
+      note.textContent = "This opens your text or email app. The address is not printed on the card.";
+      applyContactLinks(target, message.value);
       panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
@@ -415,13 +415,20 @@
         contact.setAttribute("onclick", "SNPJ.contact(this)");
         item.appendChild(contact);
       }
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.setAttribute("data-remove", entry.id);
-      remove.textContent = "Remove";
-      remove.setAttribute("aria-label", "Remove " + playerName + " from this browser");
-      item.append(when, remove);
+      item.appendChild(when);
+      if (canRemove(entry.id)) {
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.setAttribute("data-remove", entry.id);
+        remove.textContent = "Remove";
+        remove.setAttribute("aria-label", "Remove " + playerName + " from the bench");
+        item.appendChild(remove);
+      }
       return item;
+    }
+
+    function canRemove(id) {
+      return hostUnlocked() || readMine().indexOf(id) !== -1;
     }
 
     function check(input, ok, message) {
@@ -443,6 +450,7 @@
     }
 
     function clearErrors() {
+      if (!form) return;
       form.querySelectorAll("input, select, textarea").forEach(function (input) {
         input.removeAttribute("aria-invalid");
         const hint = input.getAttribute("data-hint");
@@ -502,6 +510,47 @@
     }
   }
 
+  function hostUnlocked() {
+    try {
+      return sessionStorage.getItem("snpj138-trivia-host") === "yes";
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function readMine() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(MINE_KEY) || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function writeMine(ids) {
+    try {
+      localStorage.setItem(MINE_KEY, JSON.stringify(ids));
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function rememberMine(id) {
+    const mine = readMine();
+    if (mine.indexOf(id) === -1) mine.push(id);
+    writeMine(mine);
+  }
+
+  function forgetMine(id) {
+    writeMine(readMine().filter(function (item) { return item !== id; }));
+  }
+
+  function claimExistingSignups() {
+    if (localStorage.getItem(MINE_KEY) !== null) return;
+    writeMine(readSaved().map(function (entry) { return entry.id; }));
+  }
+
   function readSaved() {
     try {
       const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
@@ -518,6 +567,41 @@
     } catch (error) {
       return false;
     }
+  }
+
+  function initHost() {
+    const gate = document.getElementById("host-gate");
+    const tools = document.getElementById("host-tools");
+    const review = document.getElementById("host-review");
+    if (!gate || !tools) return;
+    const form = document.getElementById("host-form");
+    const status = document.getElementById("host-status");
+
+    function unlock() {
+      gate.hidden = true;
+      tools.hidden = false;
+      if (review) review.hidden = false;
+      document.dispatchEvent(new Event("snpj-host-unlocked"));
+    }
+
+    try {
+      if (sessionStorage.getItem("snpj138-trivia-host") === "yes") unlock();
+    } catch (error) {}
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const input = document.getElementById("host-code");
+      if (input.value.trim().toLowerCase() !== "strabane138") {
+        status.hidden = false;
+        status.textContent = "That host code did not match.";
+        input.focus();
+        return;
+      }
+      try { sessionStorage.setItem("snpj138-trivia-host", "yes"); } catch (error) {}
+      unlock();
+      const heading = tools.querySelector("h2");
+      if (heading) heading.focus();
+    });
   }
 
   function copyText(text) {

@@ -33,12 +33,12 @@
     <header class="page-hero wrap">
       <p class="kicker">The bench</p>
       <h1>Play without a team</h1>
-      <p class="lede">Put your name on the bench and choose how a team reaches you. People who will play with anyone can be texted or emailed directly. Everyone else approves a team first. The host can look at the list and does not have to match people up.</p>
+      <p class="lede">If you need a team, put your name on the bench. You can let any team contact you, or ask teams to check with you first.</p>
     </header>
 
     <section class="wrap section">
       <h2>Put your name down</h2>
-      <p class="hint">Come back to this same phone or computer to see your card. Another person’s phone will not list you until the lodge collects names on one shared device.</p>
+      <p class="hint">Your card is saved on this phone or computer. Open this page again on the same device to see it.</p>
       <noscript><p>This form needs JavaScript, or you can call the lodge at (724) 745-9860.</p></noscript>
       <form id="bench-form" class="form" novalidate>
         <div class="form-grid split">
@@ -103,37 +103,13 @@
 
     <section class="wrap section" id="bench-board">
       <h2>On the bench</h2>
-      <p class="measure">Open players can be contacted right away. Ask-first players approve a team, and then both sides get a text or email button. The host does not sit in the middle.</p>
+      <p class="measure">If someone is open to any team, use Contact to text or email them. If they asked to be asked first, send a request and wait for them to approve it. You can remove your own card. A trivia host can remove a card too.</p>
       <h3>Ready to play with any team</h3>
-      <p id="open-empty" class="fine">No one on this browser has chosen to sit with any team yet.</p>
+      <p id="open-empty" class="fine">No one has signed up to play with any team yet.</p>
       <ul class="bench" id="open-bench"></ul>
       <h3>Waiting for a team to ask</h3>
-      <p id="ask-empty" class="fine">No one on this browser is waiting for a request.</p>
+      <p id="ask-empty" class="fine">No one is waiting for a team to ask yet.</p>
       <ul class="bench" id="ask-bench"></ul>
-
-      <h3>Examples</h3>
-      <p class="fine">These cards show the two choices. They are not real players, so Contact does not text anyone.</p>
-      <ul class="bench">
-        <li class="bench-card" data-player-id="example-riley" data-player-name="Riley S." data-seat="open" data-example="true">
-          <p class="bench-name">Riley S. <span class="flag">Example</span></p>
-          <p>Open to any team · Music and movies</p>
-          <p>I can keep score if the team would rather argue.</p>
-          <button class="button" type="button" data-contact="example-riley" onclick="SNPJ.contact(this)">Contact Riley</button>
-        </li>
-        <li class="bench-card" data-player-id="example-casey" data-player-name="Casey L." data-seat="ask" data-example="true">
-          <p class="bench-name">Casey L. <span class="flag">Example</span></p>
-          <p>Ask first · Mix me in anywhere</p>
-          <p>New around the hall. Ask before you add me.</p>
-          <button class="button" type="button" data-request="example-casey" onclick="SNPJ.ask(this)">Request Casey</button>
-          <div class="request-line" data-requests-for="example-casey"></div>
-        </li>
-        <li class="bench-card" data-player-id="example-morgan" data-player-name="Morgan D." data-seat="open" data-example="true">
-          <p class="bench-name">Morgan D. <span class="flag">Example</span></p>
-          <p>Open to any team · Sports</p>
-          <p>Useful on Pittsburgh teams, guessing on everything else.</p>
-          <button class="button" type="button" data-contact="example-morgan" onclick="SNPJ.contact(this)">Contact Morgan</button>
-        </li>
-      </ul>
 
       <div id="contact-panel" class="info-card" hidden>
         <h3 id="contact-heading">Contact</h3>
@@ -174,16 +150,6 @@
         </div>
       </form>
 
-      <details class="host-note">
-        <summary>Host tools</summary>
-        <p>This list is for the host’s review. Teams and players contact each other from the cards. Clearing this browser removes sign-ups and requests stored here.</p>
-        <div class="button-row">
-          <button class="button" type="button" id="copy-host">Copy host list</button>
-          <button class="button button-secondary" type="button" id="clear-bench">Clear saved sign-ups</button>
-        </div>
-        <label class="visually-hidden" for="host-export">Host list</label>
-        <textarea id="host-export" hidden></textarea>
-      </details>
     </section>
   </main>
   <footer class="site-footer">
@@ -194,8 +160,8 @@
       </div>
       <div>
         <p><a href="tel:+17247459860">(724) 745-9860</a></p>
-        <p><a href="https://www.facebook.com/SNPJ138/" target="_blank" rel="noopener noreferrer">Official Facebook page</a></p>
-        <p><a href="http://www.snpj138.com/" target="_blank" rel="noopener noreferrer">Lodge website</a></p>
+        <p><a href="https://www.facebook.com/SNPJ138/" target="_blank" rel="noopener noreferrer">Facebook</a></p>
+        <p><a href="https://snpj.org/lodge/strabane/" target="_blank" rel="noopener noreferrer">Official lodge website</a></p>
         <p><a href="https://maps.google.com/?q=269+Latimer+Ave,+Strabane,+PA+15363" target="_blank" rel="noopener noreferrer">Directions</a></p>
       </div>
       <nav aria-label="Footer">
@@ -205,8 +171,8 @@
         <a href="leaderboard.html">Leaderboard</a>
       </nav>
     </div>
-    <p class="fine legal wrap">Trivia is the first Tuesday of every month at 6:30 PM, starting January 2027, and is open to non-members. Other lodge events are posted on this page and on SNPJ's official Facebook page.</p>
+    <p class="fine legal wrap">Trivia is the first Tuesday of every month at 6:30 PM, starting January 2027. Anyone can play. Facebook has event updates, and the official lodge website is snpj.org/lodge/strabane.</p>
   </footer>
-  <script src="js/site.js?v=6"></script>
+  <script src="js/site.js?v=9"></script>
 </body>
 </html>
